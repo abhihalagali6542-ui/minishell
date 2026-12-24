@@ -5,27 +5,22 @@
 LIST *external_commands = NULL;
 int pid;
 
-extern char *prompt;
-void signal_handler(int sig_num)
+extern char prompt[];
+void signal_handler(int signum)
 {
-	// display_prompt(prompt);
-	if(sig_num == SIGINT)
-	{
-		if(pid ==0)
-		printf("%s","MINISHELL");
-		// display_prompt(prompt);
-	}
-    else if(sig_num == SIGTSTP)
+    if(signum == SIGINT)
     {
-
+        printf("\n");
+        display_prompt(prompt);
+        fflush(stdout);
     }
 }
 
 void scan_input(char *prompt, char *input_string)
 {
+    extract_external_commands(&external_commands);
     signal(SIGINT,signal_handler);
     signal(SIGTSTP,signal_handler);
-    extract_external_commands(&external_commands);
     
     do{
         display_prompt(prompt);
