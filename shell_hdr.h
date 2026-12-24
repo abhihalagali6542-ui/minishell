@@ -12,10 +12,13 @@
 #include <signal.h>
 #include <sys/wait.h>
  
+//-----------------------------------------------------------------------------------------------------------------//
 
 #define BUILTIN		1
 #define EXTERNAL	2
 #define NO_COMMAND  3
+#define SUCCESS     4
+#define FAILURE     5
 
 #define ANSI_COLOR_RED     "\x1b[31m"
 #define ANSI_COLOR_GREEN   "\x1b[32m"
@@ -25,21 +28,29 @@
 #define ANSI_COLOR_CYAN    "\x1b[36m"
 #define ANSI_COLOR_RESET   "\x1b[0m"
 
+//-----------------------------------------------------------------------------------------------------------------//
+
 typedef struct node
 {
     char *command;
     struct node *next;
 }LIST;
 
+//-----------------------------------------------------------------------------------------------------------------//
+
+void display_prompt(char *prompt);
 void scan_input(char *prompt, char *input_string);
 char *get_command(char *input_string);
-
 // void copy_change(char *prompt, char *input_string);
-
+int insert_cmd(LIST **external_commands,char *buffer);
 int check_command_type(char *command);
 void echo(char *input_string, int status);
 void execute_internal_commands(char *input_string);
+void execute_external_commands(char *input_string);
 void signal_handler(int sig_num);
-void extract_external_commands(LIST *external_commands);
+void extract_external_commands(LIST **external_commands);
+void signal_handler(int sig_num);
+
+//-----------------------------------------------------------------------------------------------------------------//
 
 #endif
