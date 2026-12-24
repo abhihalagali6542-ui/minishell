@@ -50,6 +50,8 @@ void execute_external_commands(char *input_string);
 void signal_handler(int sig_num);
 void extract_external_commands(LIST **external_commands);
 void signal_handler(int sig_num);
+void pipe_execvp(char *argv[],int *cmd_indx,int cmd_size);
+int convert_1D_to_2D(char *argv[],char *input_string);
 
 //-----------------------------------------------------------------------------------------------------------------//
 

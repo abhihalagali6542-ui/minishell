@@ -3,7 +3,7 @@
 //-----------------------------------------------------------------------------------------------------------------//
 
 char *builtins[] = {"echo", "printf", "read", "cd", "pwd", "pushd", "popd", "dirs", "let", "eval", "set", "unset", "export", "declare", "typeset", "readonly", "getopts", "source", 
-					"exit", "exec", "shopt", "caller", "true", "type", "hash", "bind", "help"};
+					"exit", "exec", "shopt", "caller", "true", "type", "hash", "bind", "help",NULL};
 
 //-----------------------------------------------------------------------------------------------------------------//
 
@@ -32,13 +32,16 @@ char *get_command(char *input_string)
 
 int check_command_type(char *command)
 {
-	for(int i=0;builtins[i]!=0;i++)
+	for(int i=0;builtins[i]!=NULL;i++)
 	{
 		if(strcmp(command,builtins[i])==0)
 			return BUILTIN;
+		// printf("%s\n",builtins[i]);
 	}
+
 	extern LIST *external_commands;
 	LIST *temp = external_commands;
+	
 	while(temp!=NULL)
 	{
 		// printf("%s\n",temp->command);
@@ -47,6 +50,7 @@ int check_command_type(char *command)
 
 		temp = temp->next;
 	}
+
 	return NO_COMMAND;
 }
 
@@ -125,6 +129,101 @@ void execute_internal_commands(char *input_string)
 
 void execute_external_commands(char *input_string)
 {
-	//convert input_string (1D) to 2D then use execp() syscall
-	//if pipe is there use n_pipe or else single pipe
+	int i=0,cmd_size=1,pipe_flag=0,cmd_indx[50];
+	char *argv[50];
+
+	int argc = convert_1D_to_2D(argv,input_string);
+	
+	cmd_indx[0] = i;
+	for(i=0;i<argc;i++)
+	{
+		if(strcmp(argv[i],"|")==0)
+		{
+			pipe_flag=1;
+			argv[i]=NULL;
+			cmd_indx[cmd_size++] = i+1;
+		}
+	}
+
+	if(pipe_flag == 0)
+		execvp(argv[0],argv);
+	else
+		pipe_execvp(argv,cmd_indx,cmd_size);
 }
+
+//-----------------------------------------------------------------------------------------------------------------//
+
+int convert_1D_to_2D(char *argv[],char *input_string)
+{
+	char buffer[50];
+	int j=0,argc=0;
+	for(int i=0;input_string[i]!=0;i++)
+	{
+		if(input_string[i]==' ')
+		{
+			buffer[j]='\0';
+			argv[argc] = malloc(strlen(buffer)+1);
+			strcpy(argv[argc],buffer);
+			j=0;
+			argc++;
+		}
+		else
+		{
+			buffer[j++]=input_string[i];
+		}
+	}
+	if(j>0)
+	{
+		buffer[j]='\0';
+		argv[argc] = malloc(strlen(buffer)+1);
+		strcpy(argv[argc],buffer);
+		argc++;
+	}
+	argv[argc]=NULL;
+	return argc;
+}
+
+//-----------------------------------------------------------------------------------------------------------------//
+
+void pipe_execvp(char *argv[],int *cmd_indx,int cmd_size)
+{
+	int stdin = dup(0);
+	int stdout = dup(1);
+
+	int fd[2];
+	for(int i=0;i<cmd_size;i++)
+	{
+		if(i < cmd_size-1)
+		{
+			if(pipe(fd)==-1)
+				return;
+		}
+
+		int pid = fork();
+		if(pid > 0)
+		{
+			if(i < cmd_size-1)
+			{
+				close(fd[1]);
+				dup2(fd[0],0);
+				close(fd[0]);
+			}
+			wait(NULL);
+		}
+		else if(pid == 0)
+		{
+			if(i < cmd_size-1)
+			{
+				close(fd[0]);
+				dup2(fd[1],1);
+			}
+			execvp(argv[cmd_indx[i]],argv+cmd_indx[i]);
+		}	
+	}
+	dup2(stdin,0);
+	dup2(stdout,1);
+	close(stdin);
+	close(stdout);
+}
+
+//-----------------------------------------------------------------------------------------------------------------//

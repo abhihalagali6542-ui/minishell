@@ -4,11 +4,13 @@
 
 LIST *external_commands = NULL;
 int pid;
-
 extern char prompt[];
+
+//-----------------------------------------------------------------------------------------------------------------//
+
 void signal_handler(int signum)
 {
-    if(signum == SIGINT)
+    if(signum == SIGINT && pid == 0)
     {
         printf("\n");
         display_prompt(prompt);
@@ -16,11 +18,13 @@ void signal_handler(int signum)
     }
 }
 
+//-----------------------------------------------------------------------------------------------------------------//
+
 void scan_input(char *prompt, char *input_string)
 {
-    extract_external_commands(&external_commands);
     signal(SIGINT,signal_handler);
     signal(SIGTSTP,signal_handler);
+    extract_external_commands(&external_commands);
     
     do{
         display_prompt(prompt);
@@ -39,29 +43,37 @@ void scan_input(char *prompt, char *input_string)
         {
             char *command = get_command(input_string);
             // printf("%s\n",command);
+            if(strcmp(command,"clear")==0)
+            {
+                system("clear");
+                continue;
+            }
             int ret = check_command_type(command);
+            // printf("%d",ret);
             switch(ret)
             {
                 case BUILTIN:
+                    // printf("BUILTIN\n");
                     execute_internal_commands(input_string);
                 break;
 
                 case EXTERNAL:
-                pid = fork();
-                if(pid==0)
-                {
-                    signal(SIGINT,SIG_DFL);
-                    signal(SIGTSTP,SIG_DFL);
-                    execute_external_commands(input_string);
-                }
-                else if(pid > 0)
-                {
-                    wait(NULL);
-                }
+                    // printf("EXTERNAL\n");
+                    pid = fork();
+                    if(pid > 0)
+                    {
+                        wait(NULL);
+                    }
+                    if(pid == 0)
+                    {
+                        signal(SIGINT,SIG_DFL);
+                        signal(SIGTSTP,SIG_DFL);
+                        execute_external_commands(input_string);
+                    }
                 break;
 
                 default:
-                    printf("\n[ ERROR ]Invalid cammand passed\n\n");
+                    printf("\n[ ERROR ] Invalid cammand passed\n\n");
             }
         }
         pid = 0;
